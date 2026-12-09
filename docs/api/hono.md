@@ -24,7 +24,7 @@ An instance of `Hono` has the following methods.
 - app.**basePath**(path)
 - app.**notFound**(handler)
 - app.**onError**(err, handler)
-- app.**mount**(path, anotherApp)
+- app.**mount**(path, anotherApp, \[options\])
 - app.**fire**()
 - app.**fetch**(request, env, event)
 - app.**request**(path, options)
@@ -44,9 +44,13 @@ app.notFound((c) => {
 })
 ```
 
+:::warning
+The `notFound` method is only called from the top-level app. For more information, see this [issue](https://github.com/honojs/hono/issues/3465#issuecomment-2381210165).
+:::
+
 ## Error Handling
 
-`app.onError` handles an error and returns a customized Response.
+`app.onError` allows you to handle uncaught errors and return a custom Response.
 
 ```ts twoslash
 import { Hono } from 'hono'
@@ -58,10 +62,14 @@ app.onError((err, c) => {
 })
 ```
 
+::: info
+If both a parent app and its routes have `onError` handlers, the route-level handlers get priority.
+:::
+
 ## fire()
 
 ::: warning
-**`app.fire()` is deprecated**. Use `fire()` from `hono/service-worker` instead. See the [Service Worker documentation](/docs/getting-started/service-worker) for details.
+**`app.fire()` is deprecated**. Use `fire()` from `@hono/service-worker` instead. See the [Service Worker documentation](/docs/getting-started/service-worker) for details.
 :::
 
 `app.fire()` automatically adds a global `fetch` event listener.
@@ -78,7 +86,7 @@ addEventListener('fetch', (event: FetchEventLike): void => {
 
 ## fetch()
 
-`app.fetch` will be entry point of your application.
+`app.fetch` will be the entry point of your application.
 
 For Cloudflare Workers, you can use the following:
 
@@ -153,6 +161,10 @@ test('POST /message is ok', async () => {
 
 ## mount()
 
+::: warning
+**`app.mount()` is deprecated**. Use the [Mount Middleware](/docs/middleware/builtin/mount) instead.
+:::
+
 The `mount()` allows you to mount applications built with other frameworks into your Hono application.
 
 ```ts
@@ -170,6 +182,30 @@ const app = new Hono()
 
 // Mount!
 app.mount('/itty-router', ittyRouter.handle)
+```
+
+By default, `mount()` passes a new `Request` with the mount path removed from its URL. Provide a `replaceRequest` function to control which `Request` is passed to the mounted application:
+
+```ts twoslash
+import { Hono } from 'hono'
+const app = new Hono()
+const handler = (request: Request) => new Response(request.url)
+// ---cut---
+app.mount('/app', handler, {
+  replaceRequest: (originalRequest) => originalRequest,
+})
+```
+
+To pass the original `Request` unchanged, set `replaceRequest` to `false` as a shorthand for the function above:
+
+```ts twoslash
+import { Hono } from 'hono'
+const app = new Hono()
+const handler = (request: Request) => new Response(request.url)
+// ---cut---
+app.mount('/app', handler, {
+  replaceRequest: false,
+})
 ```
 
 ## strict mode
@@ -191,7 +227,7 @@ const app = new Hono({ strict: false })
 
 ## router option
 
-The `router` option specifices which router to use. The default router is `SmartRouter`. If you want to use `RegExpRouter`, pass it to a new `Hono` instance:
+The `router` option specifies which router to use. The default router is `SmartRouter`. If you want to use `RegExpRouter`, pass it to a new `Hono` instance:
 
 ```ts twoslash
 import { Hono } from 'hono'

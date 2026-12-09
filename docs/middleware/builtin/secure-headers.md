@@ -55,6 +55,8 @@ Each option corresponds to the following Header Key-Value pairs.
 | -                               | X-Powered-By                                                                                                                                   | (Delete Header)                                                            | True       |
 | contentSecurityPolicy           | [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP)                                                               | Usage: [Setting Content-Security-Policy](#setting-content-security-policy) | No Setting |
 | contentSecurityPolicyReportOnly | [Content-Security-Policy-Report-Only](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy-Report-Only)           | Usage: [Setting Content-Security-Policy](#setting-content-security-policy) | No Setting |
+| trustedTypes                    | [Trusted Types](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/trusted-types)                               | Usage: [Setting Content-Security-Policy](#setting-content-security-policy) | No Setting |
+| requireTrustedTypesFor          | [Require Trusted Types For](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/require-trusted-types-for)       | Usage: [Setting Content-Security-Policy](#setting-content-security-policy) | No Setting |
 | crossOriginEmbedderPolicy       | [Cross-Origin-Embedder-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy)                         | require-corp                                                               | **False**  |
 | crossOriginResourcePolicy       | [Cross-Origin-Resource-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Resource-Policy)                         | same-origin                                                                | True       |
 | crossOriginOpenerPolicy         | [Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy)                             | same-origin                                                                | True       |
@@ -69,7 +71,23 @@ Each option corresponds to the following Header Key-Value pairs.
 | xFrameOptions                   | [X-Frame-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options)                                                   | SAMEORIGIN                                                                 | True       |
 | xPermittedCrossDomainPolicies   | [X-Permitted-Cross-Domain-Policies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Permitted-Cross-Domain-Policies)               | none                                                                       | True       |
 | xXssProtection                  | [X-XSS-Protection](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection)                                                 | 0                                                                          | True       |
-| permissionPolicy                | [Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy)                                             | Usage: [Setting Permission-Policy](#setting-permission-policy)             | No Setting |
+| permissionsPolicy               | [Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy)                                             | Usage: [Setting Permission-Policy](#setting-permission-policy)             | No Setting |
+
+## Keeping headers set by a handler
+
+The middleware sets its headers after the handler runs, so a header that the handler set itself is replaced. To keep it, set `overwrite` to `false`. Headers that the handler did not set are still added.
+
+```ts
+app.use(secureHeaders({ overwrite: false }))
+
+app.get('/uploads', (c) => {
+  // This stricter policy is kept
+  c.header('Content-Security-Policy', "default-src 'none'")
+  return c.html('<p>user content</p>')
+})
+```
+
+The default is `true`.
 
 ## Middleware Conflict
 
@@ -126,12 +144,13 @@ app.use(
       mediaSrc: ["'self'"],
       objectSrc: ["'none'"],
       reportTo: 'endpoint-1',
+      reportUri: '/csp-report',
       sandbox: ['allow-same-origin', 'allow-scripts'],
       scriptSrc: ["'self'"],
       scriptSrcAttr: ["'none'"],
       scriptSrcElem: ["'self'"],
       styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
-      styleSrcAttr: ['none'],
+      styleSrcAttr: ["'none'"],
       styleSrcElem: ["'self'", 'https:', "'unsafe-inline'"],
       upgradeInsecureRequests: [],
       workerSrc: ["'self'"],
@@ -188,7 +207,8 @@ const app = new Hono<{
 
 const myNonceGenerator: ContentSecurityPolicyOptionHandler = (c) => {
   // This function is called on every request.
-  const nonce = Math.random().toString(36).slice(2)
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  const nonce = btoa(String.fromCharCode(...bytes))
   c.set('myNonce', nonce)
   return `'nonce-${nonce}'`
 }
@@ -225,10 +245,10 @@ app.use(
   secureHeaders({
     permissionsPolicy: {
       fullscreen: ['self'], // fullscreen=(self)
-      bluetooth: ['none'], // bluetooth=(none)
+      bluetooth: ['none'], // bluetooth=()
       payment: ['self', 'https://example.com'], // payment=(self "https://example.com")
       syncXhr: [], // sync-xhr=()
-      camera: false, // camera=none
+      camera: false, // camera=()
       microphone: true, // microphone=*
       geolocation: ['*'], // geolocation=*
       usb: ['self', 'https://a.example.com', 'https://b.example.com'], // usb=(self "https://a.example.com" "https://b.example.com")

@@ -2,7 +2,7 @@
 
 `hono/jsx` supports not only server side but also client side. This means that it is possible to create an interactive UI that runs in the browser. We call it Client Components or `hono/jsx/dom`.
 
-It is fast and very small. The counter program in `hono/jsx/dom` is only 2.8KB with Brotli compression. But, 47.8KB for React.
+It is fast and very small. The counter program in `hono/jsx/dom` is only 2.8KB with Brotli compression, but 47.8KB for React.
 
 This section introduces Client Components-specific features.
 
@@ -46,7 +46,13 @@ You can use `render()` to insert JSX components within a specified HTML element.
 render(<Component />, container)
 ```
 
+You can see full example code here: [Counter example](https://github.com/honojs/examples/tree/main/hono-vite-jsx).
+
 ## Hooks compatible with React
+
+::: tip
+For new code, use [Signals](/docs/guides/jsx-signal) where you can. From v5, we do not add new features to the hooks, and the hooks that a signal can replace, such as `useState()`, may be deprecated in the future. See [the discussion](https://github.com/honojs/hono/issues/5706).
+:::
 
 hono/jsx/dom has Hooks that are compatible or partially compatible with React. You can learn about these APIs by looking at [the React documentation](https://react.dev/reference/react/hooks).
 
@@ -77,9 +83,9 @@ hono/jsx/dom has Hooks that are compatible or partially compatible with React. Y
 
 ## `startViewTransition()` family
 
-The `startViewTransition()` family contains original hooks and functions to handle [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API) easily. The followings are examples of how to use them.
+The `startViewTransition()` family contains original hooks and functions to handle [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API) easily. The examples below demonstrate how to use them.
 
-### 1. An easiest example
+### 1. A very simple example
 
 You can write a transition using the `document.startViewTransition` shortly with the `startViewTransition()`.
 

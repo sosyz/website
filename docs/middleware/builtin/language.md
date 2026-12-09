@@ -32,9 +32,6 @@ app.get('/', (c) => {
 ### Client Examples
 
 ```sh
-# Via path
-curl http://localhost:8787/ar/home
-
 # Via query parameter
 curl http://localhost:8787/?lang=ar
 
@@ -73,7 +70,6 @@ export const DEFAULT_OPTIONS: DetectorOptions = {
 ### Detection Workflow
 
 1. **Order**: Checks sources in this sequence by default:
-
    - Query parameter (?lang=ar)
    - Cookie (language=ar)
    - Accept-Language header
@@ -97,6 +93,22 @@ app.use(
     fallbackLanguage: 'en',
   })
 )
+```
+
+### Progressive Locale Matching
+
+When a detected locale code like `ja-JP` is not in `supportedLanguages`, the middleware progressively truncates subtags to find a match. For example, `zh-Hant-CN` will try `zh-Hant`, then `zh`. An exact match is always preferred.
+
+```ts
+app.use(
+  languageDetector({
+    supportedLanguages: ['en', 'ja', 'zh-Hant'],
+    fallbackLanguage: 'en',
+  })
+)
+
+// Accept-Language: ja-JP → matches 'ja'
+// Accept-Language: zh-Hant-CN → matches 'zh-Hant'
 ```
 
 ### Language Code Transformation
@@ -146,7 +158,7 @@ Log detection steps:
 
 ```ts
 languageDetector({
-  debug: true, // Shows: "Detected from querystring: ar"
+  debug: true, // Shows: "Language detected from querystring: ar"
 })
 ```
 

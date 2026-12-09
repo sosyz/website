@@ -2,7 +2,7 @@
 
 [Node.js](https://nodejs.org/) is an open-source, cross-platform JavaScript runtime environment.
 
-Hono was not designed for Node.js at first. But with a [Node.js Adapter](https://github.com/honojs/node-server) it can run on Node.js as well.
+Hono was not designed for Node.js at first, but with a [Node.js Adapter](https://github.com/honojs/node-server), it can run on Node.js as well.
 
 ::: info
 It works on Node.js versions greater than 18.x. The specific required Node.js versions are as follows:
@@ -104,6 +104,10 @@ process.on('SIGTERM', () => {
 })
 ```
 
+::: info
+On Node.js, `serve()` wraps the `node:http` module and returns the underlying server instance, so closing it is up to you. Bun and Deno serve Fetch handlers natively and manage the server themselves, which is why their guides don't include this step.
+:::
+
 ## 3. Run
 
 Run the development server locally. Then, access `http://localhost:3000` in your Web browser.
@@ -132,6 +136,36 @@ You can specify the port number with the `port` option.
 serve({
   fetch: app.fetch,
   port: 8787,
+})
+```
+
+## WebSocket
+
+WebSocket support is built into `@hono/node-server`. Install `ws` and, if you use TypeScript, `@types/ws`. Then create a `WebSocketServer` with `{ noServer: true }` and pass it to `serve()` with the `websocket` option.
+
+`@hono/node-ws` is deprecated.
+
+```ts
+import { serve, upgradeWebSocket } from '@hono/node-server'
+import { Hono } from 'hono'
+import { WebSocketServer } from 'ws'
+
+const app = new Hono()
+
+app.get(
+  '/ws',
+  upgradeWebSocket(() => ({
+    onMessage(event, ws) {
+      ws.send(event.data)
+    },
+  }))
+)
+
+const wss = new WebSocketServer({ noServer: true })
+
+serve({
+  fetch: app.fetch,
+  websocket: { server: wss },
 })
 ```
 
@@ -180,6 +214,23 @@ import { serveStatic } from '@hono/node-server/serve-static'
 app.use('/static/*', serveStatic({ root: './' }))
 ```
 
+::: warning
+The `root` option resolves paths relative to the current working directory (`process.cwd()`). This means the behavior depends on **where you run your Node.js process from**, not where your source file is located. If you start your server from a different directory, file resolution may fail.
+
+For reliable path resolution that always points to the same directory as your source file, use `import.meta.url`:
+
+```ts
+import { fileURLToPath } from 'node:url'
+import { serveStatic } from '@hono/node-server/serve-static'
+
+app.use(
+  '/static/*',
+  serveStatic({ root: fileURLToPath(new URL('./', import.meta.url)) })
+)
+```
+
+:::
+
 Use the `path` option to serve `favicon.ico` in the directory root:
 
 ```ts
@@ -191,6 +242,10 @@ If a request to the path `/hello.txt` or `/image.png` comes in and you want to r
 ```ts
 app.use('*', serveStatic({ root: './static' }))
 ```
+
+::: warning
+Route matching is case-sensitive, but the file system may not be. On Windows and macOS, `/ADMIN/secret.txt` resolves to the same file as `/admin/secret.txt`, and Windows also accepts 8.3 short names such as `/PROTEC~1`. Path-scoped middleware such as `app.use('/admin/*', auth)` does not match those spellings, so do not rely on it to protect files under a static root. Keep protected files outside the directory you serve, or apply the middleware to every path that `serveStatic` handles.
+:::
 
 ### `rewriteRequestPath`
 
@@ -264,7 +319,7 @@ Apps with a front-end framework may need to use [Hono's Vite plugins](https://gi
 
 ### Dockerfile
 
-Here is an example of a nodejs Dockerfile.
+Here is an example of a Node.js Dockerfile.
 
 ```Dockerfile
 FROM node:22-alpine AS base

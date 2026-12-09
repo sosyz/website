@@ -32,7 +32,7 @@ For Deno, you have to modify the `deno.json` instead of the `tsconfig.json`:
 {
   "compilerOptions": {
     "jsx": "precompile",
-    "jsxImportSource": "hono/jsx"
+    "jsxImportSource": "@hono/hono/jsx"
   }
 }
 ```
@@ -40,7 +40,7 @@ For Deno, you have to modify the `deno.json` instead of the `tsconfig.json`:
 ## Usage
 
 :::info
-If you are comming straight from the [Quick Start](/docs/#quick-start), the main file has a `.ts` extension - you need to change it to `.tsx` - otherwise you will not be able to run the application at all. You should additionally modify the `package.json` (or `deno.json` if you are using Deno) to reflect that change (e.g. instead of having `bun run --hot src/index.ts` in dev script, you should have `bun run --hot src/index.tsx`).
+If you are coming straight from the [Quick Start](/docs/#quick-start), the main file has a `.ts` extension - you need to change it to `.tsx` - otherwise you will not be able to run the application at all. You should additionally modify the `package.json` (or `deno.json` if you are using Deno) to reflect that change (e.g. instead of having `bun run --hot src/index.ts` in dev script, you should have `bun run --hot src/index.tsx`).
 :::
 
 `index.tsx`:
@@ -116,6 +116,10 @@ app.get('/about', (c) => {
 export default app
 ```
 
+:::info
+When hoisting occurs, existing elements are not removed. Elements appearing later are added to the end. For example, if you have `<title>Default</title>` in your `<head>` and a component renders `<title>Page Title</title>`, both titles will appear in the head.
+:::
+
 ## Fragment
 
 Use Fragment to group multiple elements without adding extra nodes:
@@ -132,7 +136,7 @@ const List = () => (
 )
 ```
 
-Or you can write it with `<></>` if it set up properly.
+Or you can write it with `<></>` if it sets up properly.
 
 ```tsx
 const List = () => (
@@ -176,6 +180,14 @@ app.get('/foo', (c) => {
   const Div = <div dangerouslySetInnerHTML={inner} />
 })
 ```
+
+## URL attributes
+
+Attribute values are escaped, but URLs are not validated. A value like `javascript:alert(1)` in `href`, `src`, `action`, or `formAction` is rendered as is.
+
+::: warning
+If a URL comes from user input, check its scheme before you pass it to an attribute.
+:::
 
 ## Memoization
 
@@ -382,8 +394,8 @@ The `scriptNonce` value will be automatically added to any `<script>` tags gener
 
 ## Integration with html Middleware
 
-Combine the JSX and html middlewares for powerful templating.
-For in-depth details, consult the [html middleware documentation](/docs/helpers/html).
+Combine the JSX and HTML middlewares for powerful templating.
+For in-depth details, consult the [HTML middleware documentation](/docs/helpers/html).
 
 ```tsx
 import { Hono } from 'hono'

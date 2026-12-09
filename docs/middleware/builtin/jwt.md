@@ -29,6 +29,7 @@ app.use(
   '/auth/*',
   jwt({
     secret: 'it-is-very-secret',
+    alg: 'HS256',
   })
 )
 
@@ -46,7 +47,11 @@ app.use(
   '/auth/*',
   jwt({
     secret: 'it-is-very-secret',
-    issuer: 'my-trusted-issuer',
+    alg: 'HS256',
+    verification: {
+      iss: 'my-trusted-issuer',
+      aud: 'my-api',
+    },
   })
 )
 
@@ -64,6 +69,7 @@ app.get('/auth/page', (c) => {
 app.use('/auth/*', (c, next) => {
   const jwtMiddleware = jwt({
     secret: c.env.JWT_SECRET,
+    alg: 'HS256',
   })
   return jwtMiddleware(c, next)
 })
@@ -77,15 +83,15 @@ app.use('/auth/*', (c, next) => {
 
 A value of your secret key.
 
+### <Badge type="danger" text="required" /> alg: `string`
+
+An algorithm type that is used for verifying.
+
+Available types are `HS256` | `HS384` | `HS512` | `RS256` | `RS384` | `RS512` | `PS256` | `PS384` | `PS512` | `ES256` | `ES384` | `ES512` | `EdDSA`.
+
 ### <Badge type="info" text="optional" /> cookie: `string`
 
 If this value is set, then the value is retrieved from the cookie header using that value as a key, which is then validated as a token.
-
-### <Badge type="info" text="optional" /> alg: `string`
-
-An algorithm type that is used for verifying. The default is `HS256`.
-
-Available types are `HS256` | `HS384` | `HS512` | `RS256` | `RS384` | `RS512` | `PS256` | `PS384` | `PS512` | `ES256` | `ES384` | `ES512` | `EdDSA`.
 
 ### <Badge type="info" text="optional" /> headerName: `string`
 
@@ -96,11 +102,53 @@ app.use(
   '/auth/*',
   jwt({
     secret: 'it-is-very-secret',
+    alg: 'HS256',
     headerName: 'x-custom-auth-header',
   })
 )
 ```
 
-### <Badge type="info" text="optional" /> issuer: `string | RegExp`
+### <Badge type="info" text="optional" /> realm: `string`
+
+The protection space described by the `realm` parameter of the `WWW-Authenticate` challenge header returned on `401` responses. The default is the request URL.
+
+```ts
+app.use(
+  '/auth/*',
+  jwt({
+    secret: 'it-is-very-secret',
+    alg: 'HS256',
+    realm: 'my-protected-api',
+  })
+)
+```
+
+### <Badge type="info" text="optional" /> verification: `VerifyOptions`
+
+Options controlling verification of the token.
+
+[Keep in sync with jwk.md]: #
+
+#### <Badge type="info" text="optional" /> VerifyOptions.iss: `string | RegExp`
 
 The expected issuer used for token verification. The `iss` claim will **not** be checked if this isn't set.
+
+#### <Badge type="info" text="optional" /> VerifyOptions.aud: `string | string[] | RegExp`
+
+The expected audience used for token verification. If this is set, the token must include an `aud` claim and at least one audience value must match.
+
+#### <Badge type="info" text="optional" /> VerifyOptions.nbf: `boolean`
+
+The `nbf` (not before) claim will be verified if present and this is set to `true`. The default is `true`.
+
+#### <Badge type="info" text="optional" /> VerifyOptions.iat: `boolean`
+
+The `iat` (issued at) claim will be verified if present and this is set to `true`. The default is `true`.
+
+#### <Badge type="info" text="optional" /> VerifyOptions.exp: `boolean`
+
+The `exp` (expiration time) claim will be verified if present and this is set to `true`. The default is `true`.
+
+#### <Badge type="info" text="optional" /> VerifyOptions.typ: `string | string[]`
+
+The expected `typ` header of the token, for example `at+jwt` for OAuth 2.0 access tokens ([RFC 9068](https://www.rfc-editor.org/rfc/rfc9068)). If this is set, the token must have one of these values, and a token without `typ` is rejected. If this is not set, only `JWT` or no `typ` is accepted, so one kind of token is not taken for another.
