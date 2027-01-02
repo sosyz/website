@@ -19,7 +19,7 @@ const app = new Hono()
 app.use(
   languageDetector({
     supportedLanguages: ['en', 'ar', 'ja'], // Must include fallback
-    fallbackLanguage: 'en', // Required
+    fallbackLanguage: 'en', // Default
   })
 )
 
@@ -168,8 +168,8 @@ languageDetector({
 
 | Option               | Type             | Default                               | Required | Description            |
 | :------------------- | :--------------- | :------------------------------------ | :------- | :--------------------- |
-| `supportedLanguages` | `string[]`       | `['en']`                              | Yes      | Allowed language codes |
-| `fallbackLanguage`   | `string`         | `'en'`                                | Yes      | Default language       |
+| `supportedLanguages` | `string[]`       | `['en']`                              | No       | Allowed language codes |
+| `fallbackLanguage`   | `string`         | `'en'`                                | No       | Default language       |
 | `order`              | `DetectorType[]` | `['querystring', 'cookie', 'header']` | No       | Detection sequence     |
 | `debug`              | `boolean`        | `false`                               | No       | Enable logging         |
 
@@ -203,7 +203,7 @@ languageDetector({
 
 ## Validation & Error Handling
 
-- `fallbackLanguage` must be in `supportedLanguages` (throws error during setup)
+- `fallbackLanguage` (default `'en'`) must be in `supportedLanguages` (throws error during setup)
 - `lookupFromPathIndex` must be ≥ 0
 - Invalid configurations throw errors during middleware initialization
 - Failed detections silently use `fallbackLanguage`
@@ -212,10 +212,18 @@ languageDetector({
 
 ### Path-Based Routing
 
+The default detection order doesn't include `path`. To read the language from the first path segment, include `'path'` in `order`:
+
 ```ts
+app.use(
+  languageDetector({
+    order: ['path'],
+    supportedLanguages: ['en', 'ar'],
+  })
+)
+
 app.get('/:lang/home', (c) => {
-  const lang = c.get('language') // 'en', 'ar', etc.
-  return c.json({ message: getLocalizedContent(lang) })
+  return c.text(c.get('language')) // /ar/home → 'ar'
 })
 ```
 
